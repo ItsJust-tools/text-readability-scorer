@@ -1,5 +1,20 @@
 import '@testing-library/jest-dom/vitest';
 
+// jsdom 31+ implements URL.createObjectURL against jsdom Blob internals, but the
+// vitest jsdom environment exposes Node's Blob to test code, so the real method
+// throws on a missing internal buffer. The exporter tests stub the entire
+// canvas/Image/toBlob plumbing, so the fake URL string is never fetched.
+Object.defineProperty(URL, 'createObjectURL', {
+  value: () => 'blob:mock-object-url',
+  writable: true,
+  configurable: true,
+});
+Object.defineProperty(URL, 'revokeObjectURL', {
+  value: () => {},
+  writable: true,
+  configurable: true,
+});
+
 // Prevent jsdom navigation errors from anchor clicks in export tests
 const originalClick = HTMLAnchorElement.prototype.click;
 HTMLAnchorElement.prototype.click = function click(this: HTMLAnchorElement) {
